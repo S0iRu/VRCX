@@ -18,18 +18,18 @@
                 <div v-if="instance?.displayName" class="truncate text-xs text-muted-foreground">
                     {{ instance.displayName }}
                 </div>
-                <!-- `class` goes to the count pill; `style` reaches the root so a narrow card wraps the pill -->
-                <InstanceActionBar
-                    class="text-sm"
-                    style="flex-wrap: wrap; row-gap: 4px"
-                    :location="location"
-                    :launch-location="location"
-                    :instance-location="location"
-                    :shortname="instance?.shortName || parsed.shortName"
-                    :currentlocation="currentLocation"
-                    :instance="instance ?? EMPTY_INSTANCE"
-                    :friendcount="favorites.length + others.length"
-                    :on-refresh="onRefresh" />
+                <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <InstanceInfo
+                        class="text-sm"
+                        :location="location"
+                        :instance="instance"
+                        :friendcount="favorites.length + others.length" />
+                    <InstanceActionBar
+                        :location="location"
+                        :shortname="instance?.shortName || parsed.shortName"
+                        :instance="instance"
+                        :on-refresh="onRefresh" />
+                </div>
             </div>
         </div>
 
@@ -64,16 +64,16 @@
 
 <script setup>
     import { computed, ref, watch } from 'vue';
-    import { storeToRefs } from 'pinia';
     import { useI18n } from 'vue-i18n';
     import { Card } from '@/components/ui/card';
 
     import { convertFileUrlToImageUrl, parseLocation } from '../shared/utils';
-    import { useLocationStore, useUserStore, useWorldStore } from '../stores';
+    import { useUserStore, useWorldStore } from '../stores';
     import { userRequest } from '../api';
     import { showWorldDialog } from '../coordinators/worldCoordinator';
 
     import InstanceActionBar from './InstanceActionBar.vue';
+    import InstanceInfo from './InstanceInfo.vue';
     import InstanceMemberRow from './InstanceMemberRow.vue';
     import Location from './Location.vue';
 
@@ -86,13 +86,7 @@
         onRefresh: { type: Function, default: null }
     });
 
-    // InstanceActionBar dereferences `instance` without null checks in a few
-    // computeds; a friend can move into an instance before its details are
-    // fetched, and a throw there aborts the whole page update.
-    const EMPTY_INSTANCE = Object.freeze({});
-
     const { t } = useI18n();
-    const { lastLocation } = storeToRefs(useLocationStore());
     const worldStore = useWorldStore();
 
     const parsed = computed(() => parseLocation(props.location));
@@ -128,8 +122,6 @@
         const user = userStore.cachedUsers.get(id) ?? (fetchedCreator.value?.id === id ? fetchedCreator.value : null);
         return { id, ref: user ?? null, name: user?.displayName };
     });
-
-    const currentLocation = computed(() => lastLocation.value?.location ?? '');
 
     const thumbnailUrl = computed(() => {
         const world = props.instance?.world ?? worldStore.cachedWorlds.get(parsed.value.worldId);
