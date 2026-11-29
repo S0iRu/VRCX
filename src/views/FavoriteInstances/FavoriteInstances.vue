@@ -44,11 +44,7 @@
                 <div v-for="group in result.privateByGroup" :key="group.key" class="mb-3">
                     <div class="mb-1 text-xs text-muted-foreground">{{ group.label }} ({{ group.friends.length }})</div>
                     <div class="member-grid">
-                        <InstanceMemberRow
-                            v-for="friend in group.friends"
-                            :key="friend.id"
-                            :friend="friend"
-                            is-favorite />
+                        <InstanceMemberRow v-for="friend in group.friends" :key="friend.id" :friend="friend" />
                     </div>
                 </div>
             </section>
@@ -68,7 +64,6 @@
                                 v-for="friend in group.friends"
                                 :key="friend.id"
                                 :friend="friend"
-                                is-favorite
                                 :show-timer="false" />
                         </div>
                     </div>

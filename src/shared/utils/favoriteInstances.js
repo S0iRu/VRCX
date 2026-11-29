@@ -188,6 +188,8 @@ export function buildFavoriteInstances({ friends, getFavoriteGroup }) {
 
 /**
  * Group the user's group instances by group and attach friends present there.
+ * The group instances API can omit instances that friends are in, so friend
+ * locations in the user's groups are added too (as the group dialog does).
  * Sort: groups by friend count desc then name; instances by friend count desc
  * then user count desc.
  *
@@ -195,6 +197,9 @@ export function buildFavoriteInstances({ friends, getFavoriteGroup }) {
  * @param {{ group: object; instance: object }[]} params.groupInstances
  * @param {FriendEntry[]} params.friends
  * @param {(userId: string) => boolean} params.isFavorite
+ * @param {(groupId: string) => object | null | undefined} [params.getJoinedGroup]
+ * @param {(location: string) => object | null | undefined} [params.getInstance] Details for friend-only locations
+ * @param {boolean} [params.includeAgeGated] Applies to friend-only locations; filter `groupInstances` beforehand
  * @returns {{
  *     groupId: string;
  *     group: object;
@@ -202,7 +207,14 @@ export function buildFavoriteInstances({ friends, getFavoriteGroup }) {
  *     instances: { instance: object; location: string; favorites: FriendEntry[]; others: FriendEntry[] }[];
  * }[]}
  */
-export function buildGroupInstanceSections({ groupInstances, friends, isFavorite }) {
+export function buildGroupInstanceSections({
+    groupInstances,
+    friends,
+    isFavorite,
+    getJoinedGroup = () => null,
+    getInstance = () => null,
+    includeAgeGated = true
+}) {
     const friendsByLocation = new Map();
     for (const friend of friends) {
         if (friend.state !== 'online') continue;
@@ -213,14 +225,10 @@ export function buildGroupInstanceSections({ groupInstances, friends, isFavorite
     }
 
     const sections = new Map();
-    for (const entry of groupInstances) {
-        const group = entry?.group;
-        const instance = entry?.instance;
-        if (!group || !instance) continue;
-        if (instance.active === false) continue;
-        if (instance.closedAt && Date.parse(instance.closedAt) < Date.now()) continue;
-        const groupId = group.id ?? group.groupId ?? instance.ownerId ?? '';
-        const location = instance.location ?? instance.id ?? '';
+    const listed = new Set();
+    const addInstance = (groupId, group, instance, location) => {
+        if (instance.active === false) return;
+        if (instance.closedAt && Date.parse(instance.closedAt) < Date.now()) return;
         if (!sections.has(groupId)) {
             sections.set(groupId, { groupId, group, friendCount: 0, instances: [] });
         }
@@ -237,6 +245,26 @@ export function buildGroupInstanceSections({ groupInstances, friends, isFavorite
         const section = sections.get(groupId);
         section.friendCount += present.length;
         section.instances.push({ instance, location, favorites, others });
+    };
+
+    for (const entry of groupInstances) {
+        const group = entry?.group;
+        const instance = entry?.instance;
+        if (!group || !instance) continue;
+        const location = instance.location ?? instance.id ?? '';
+        listed.add(location);
+        addInstance(group.id ?? group.groupId ?? instance.ownerId ?? '', group, instance, location);
+    }
+
+    for (const location of friendsByLocation.keys()) {
+        if (listed.has(location)) continue;
+        const L = parseLocation(location);
+        if (!L.groupId) continue;
+        const group = sections.get(L.groupId)?.group ?? getJoinedGroup(L.groupId);
+        if (!group) continue;
+        const instance = getInstance(location) ?? { location };
+        if (!includeAgeGated && (instance.ageGate || location.includes('~ageGate'))) continue;
+        addInstance(L.groupId, group, instance, location);
     }
 
     const result = Array.from(sections.values());

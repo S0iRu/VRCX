@@ -39,24 +39,15 @@
             :show-timer="false"
             :subtitle="t('dialog.world.instances.instance_creator')" />
 
-        <div v-if="favorites.length" class="flex flex-col">
-            <InstanceMemberRow
-                v-for="friend in favorites"
-                :key="friend.id"
-                :friend="friend"
-                is-favorite
-                :is-owner="friend.id === ownerId" />
+        <div v-if="favorites.length" class="member-grid">
+            <InstanceMemberRow v-for="friend in favorites" :key="friend.id" :friend="friend" />
         </div>
         <template v-if="others.length">
             <div class="mt-1 text-xs text-muted-foreground">
                 {{ t('view.favorite_instances.other_friends') }} ({{ others.length }})
             </div>
-            <div class="flex flex-col">
-                <InstanceMemberRow
-                    v-for="friend in others"
-                    :key="friend.id"
-                    :friend="friend"
-                    :is-owner="friend.id === ownerId" />
+            <div class="member-grid">
+                <InstanceMemberRow v-for="friend in others" :key="friend.id" :friend="friend" />
             </div>
         </template>
     </Card>
@@ -133,3 +124,10 @@
         showWorldDialog(props.location, parsed.value.shortName || null);
     }
 </script>
+
+<style scoped>
+    .member-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    }
+</style>

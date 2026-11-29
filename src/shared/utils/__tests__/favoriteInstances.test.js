@@ -97,6 +97,34 @@ describe('buildGroupInstanceSections', () => {
     });
 });
 
+describe('buildGroupInstanceSections friend-only instances', () => {
+    const MINE = 'wrld_x:1~group(grp_mine)~groupAccessType(plus)';
+    const GATED = 'wrld_x:2~group(grp_mine)~groupAccessType(members)~ageGate';
+    const OTHER = 'wrld_x:3~group(grp_other)~groupAccessType(public)';
+    const params = {
+        groupInstances: [],
+        friends: [friend('f1', MINE, 1), friend('f2', GATED, 1), friend('f3', OTHER, 1)],
+        isFavorite: () => false,
+        getJoinedGroup: (id) => (id === 'grp_mine' ? { id, name: 'Mine' } : null)
+    };
+
+    test('adds friend locations of joined groups the API omitted', () => {
+        const sections = buildGroupInstanceSections(params);
+        expect(sections.map((s) => s.groupId)).toEqual(['grp_mine']);
+        expect(sections[0].friendCount).toBe(2);
+        expect(sections[0].instances.map((i) => i.location).sort()).toEqual([MINE, GATED]);
+    });
+
+    test('hides age gated ones and does not duplicate listed ones', () => {
+        const sections = buildGroupInstanceSections({
+            ...params,
+            groupInstances: [{ group: { id: 'grp_mine', name: 'Mine' }, instance: { location: MINE } }],
+            includeAgeGated: false
+        });
+        expect(sections[0].instances.map((i) => i.location)).toEqual([MINE]);
+    });
+});
+
 describe('getStayStart', () => {
     test('prefers the live ref over the snapshot copy', () => {
         const f = {

@@ -93,12 +93,13 @@
 
     import { groupRequest, instanceRequest } from '../../api';
     import { convertFileUrlToImageUrl, parseLocation } from '../../shared/utils';
-    import { buildGroupInstanceSections } from '../../shared/utils/favoriteInstances';
+    import { buildGroupInstanceSections, getDisplayLocation } from '../../shared/utils/favoriteInstances';
     import { handleGroupUserInstances, showGroupDialog } from '../../coordinators/groupCoordinator';
     import { useAppearanceSettingsStore, useFriendStore, useGroupStore, useInstanceStore } from '../../stores';
     import { watchState } from '../../services/watchState';
 
     import { useFriendSnapshots } from '../../composables/useFriendSnapshots';
+    import { useInstanceDetails } from '../../composables/useInstanceDetails';
 
     import InstanceCard from '../../components/InstanceCard.vue';
     import configRepository from '../../services/config.js';
@@ -108,7 +109,8 @@
 
     const { t, locale } = useI18n();
 
-    const { groupInstances } = storeToRefs(useGroupStore());
+    const groupStore = useGroupStore();
+    const { groupInstances } = storeToRefs(groupStore);
     const friendStore = useFriendStore();
     const { allFavoriteFriendIds } = storeToRefs(friendStore);
     const { friends: friendSnapshots, reload: reloadFriends } = useFriendSnapshots();
@@ -133,6 +135,15 @@
         }
     );
 
+    // Friend locations the group instances API did not return have no details yet.
+    useInstanceDetails(() => {
+        const listed = new Set(groupInstances.value.map((entry) => entry?.instance?.location));
+        return friendSnapshots.value
+            .filter((friend) => friend.state === 'online')
+            .map(getDisplayLocation)
+            .filter((loc) => !listed.has(loc) && groupStore.currentUserGroups.has(parseLocation(loc).groupId));
+    });
+
     const sections = computed(() => {
         // eslint-disable-next-line no-unused-expressions
         instanceVersion.value;
@@ -145,7 +156,13 @@
                 })
                 .map((entry) => ({ group: entry.group, instance: entry.instance ? { ...entry.instance } : null })),
             friends: friendSnapshots.value,
-            isFavorite: (id) => allFavoriteFriendIds.value.has(id)
+            isFavorite: (id) => allFavoriteFriendIds.value.has(id),
+            getJoinedGroup: (id) => groupStore.currentUserGroups.get(id),
+            getInstance: (location) => {
+                const cached = instanceStore.cachedInstances.get(location);
+                return cached ? { ...cached } : null;
+            },
+            includeAgeGated: isAgeGatedInstancesVisible.value
         });
     });
 

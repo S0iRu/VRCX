@@ -16,8 +16,10 @@
             </div>
             <div class="flex-1 overflow-hidden h-9 flex flex-col justify-between">
                 <div class="flex min-w-0 items-center">
-                    <span class="block truncate font-medium leading-[18px]" :style="{ color: friend.ref?.$userColour }"
-                        >{{ displayName }}{{ isFavorite ? ' ⭐' : '' }}{{ isOwner ? ' 👑' : '' }}</span
+                    <span
+                        class="block truncate font-medium leading-[18px]"
+                        :style="{ color: friend.ref?.$userColour }"
+                        >{{ displayName }}</span
                     >
                     <span v-if="showTimer" class="ml-auto flex flex-none items-center pl-2 text-xs"
                         ><Spinner v-if="isTraveling" class="mr-1" /><Timer :epoch="epoch"
@@ -50,8 +52,6 @@
 
     const props = defineProps({
         friend: { type: Object, required: true },
-        isFavorite: { type: Boolean, default: false },
-        isOwner: { type: Boolean, default: false },
         showTimer: { type: Boolean, default: true },
         // replaces the status message on the second line (e.g. "Instance Creator")
         subtitle: { type: String, default: '' }
