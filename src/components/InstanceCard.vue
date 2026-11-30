@@ -15,6 +15,8 @@
                     enable-context-menu
                     link
                     stacked />
+                <!-- same creator display as upstream's instance lists (user dialog, world dialog) -->
+                <InstanceCreator v-if="creator" :user-id="creator.id" :user="creator.ref" />
                 <div v-if="instance?.displayName" class="truncate text-xs text-muted-foreground">
                     {{ instance.displayName }}
                 </div>
@@ -33,21 +35,23 @@
             </div>
         </div>
 
-        <InstanceMemberRow
-            v-if="creator"
-            :friend="creator"
-            :show-timer="false"
-            :subtitle="t('dialog.world.instances.instance_creator')" />
-
         <div v-if="favorites.length" class="member-grid">
-            <InstanceMemberRow v-for="friend in favorites" :key="friend.id" :friend="friend" />
+            <InstanceMemberRow
+                v-for="friend in favorites"
+                :key="friend.id"
+                :friend="friend"
+                :is-creator="friend.id === ownerId" />
         </div>
         <template v-if="others.length">
             <div class="mt-1 text-xs text-muted-foreground">
                 {{ t('view.favorite_instances.other_friends') }} ({{ others.length }})
             </div>
             <div class="member-grid">
-                <InstanceMemberRow v-for="friend in others" :key="friend.id" :friend="friend" />
+                <InstanceMemberRow
+                    v-for="friend in others"
+                    :key="friend.id"
+                    :friend="friend"
+                    :is-creator="friend.id === ownerId" />
             </div>
         </template>
     </Card>
@@ -64,6 +68,7 @@
     import { showWorldDialog } from '../coordinators/worldCoordinator';
 
     import InstanceActionBar from './InstanceActionBar.vue';
+    import InstanceCreator from './InstanceCreator.vue';
     import InstanceInfo from './InstanceInfo.vue';
     import InstanceMemberRow from './InstanceMemberRow.vue';
     import Location from './Location.vue';

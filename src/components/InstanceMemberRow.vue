@@ -21,6 +21,9 @@
                         :style="{ color: friend.ref?.$userColour }"
                         >{{ displayName }}</span
                     >
+                    <TooltipWrapper v-if="isCreator" side="top" :content="t('dialog.user.info.instance_creator')">
+                        <Crown class="ml-1 size-3.5 shrink-0 text-yellow-500" />
+                    </TooltipWrapper>
                     <span v-if="showTimer" class="ml-auto flex flex-none items-center pl-2 text-xs"
                         ><Spinner v-if="isTraveling" class="mr-1" /><Timer :epoch="epoch"
                     /></span>
@@ -33,10 +36,11 @@
 
 <script setup>
     import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-    import { User } from 'lucide-vue-next';
+    import { Crown, User } from 'lucide-vue-next';
     import { Spinner } from '@/components/ui/spinner';
     import { computed } from 'vue';
     import { storeToRefs } from 'pinia';
+    import { useI18n } from 'vue-i18n';
 
     import IconFrame from '@/components/IconFrame.vue';
 
@@ -52,11 +56,14 @@
 
     const props = defineProps({
         friend: { type: Object, required: true },
+        // crown after the name, like upstream's InstanceUserList
+        isCreator: { type: Boolean, default: false },
         showTimer: { type: Boolean, default: true },
         // replaces the status message on the second line (e.g. "Instance Creator")
         subtitle: { type: String, default: '' }
     });
 
+    const { t } = useI18n();
     const { hideNicknames, sidebarCosmetics } = storeToRefs(useAppearanceSettingsStore());
     const { userImage, userStatusClass } = useUserDisplay();
 
