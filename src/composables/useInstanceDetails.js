@@ -1,6 +1,6 @@
 import { onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
 
-import { instanceRequest } from '../api';
+import { queryRequest } from '../api';
 import { parseLocation } from '../shared/utils';
 import { useInstanceStore } from '../stores';
 
@@ -28,6 +28,7 @@ export function useInstanceDetails(locations) {
     const fetchedAt = new Map();
     const queue = [];
     const queued = new Set();
+    const forced = new Set();
     let running = false;
     let active = false;
     let staleTimer = null;
@@ -59,9 +60,10 @@ export function useInstanceDetails(locations) {
             while (queue.length) {
                 const location = queue.shift();
                 queued.delete(location);
+                const key = forced.delete(location) ? 'instance.force' : 'instance';
                 const L = parseLocation(location);
                 try {
-                    await instanceRequest.getInstance({ worldId: L.worldId, instanceId: L.instanceId });
+                    await queryRequest.fetch(key, { worldId: L.worldId, instanceId: L.instanceId });
                 } catch (err) {
                     console.warn('useInstanceDetails: failed to fetch instance', location, err);
                 }
@@ -84,9 +86,14 @@ export function useInstanceDetails(locations) {
      */
     function ensure(list, force = false) {
         for (const location of list) {
-            if (!location || queued.has(location)) continue;
+            if (!location) continue;
             const L = parseLocation(location);
             if (!L.isRealInstance || !L.worldId || !L.instanceId) continue;
+            if (queued.has(location)) {
+                // upgrade an already-queued fetch to a forced one
+                if (force) forced.add(location);
+                continue;
+            }
             if (!force) {
                 const last = fetchedAt.get(location);
                 if (last && Date.now() - last < STALE_MS) continue;
@@ -97,6 +104,7 @@ export function useInstanceDetails(locations) {
                 }
             }
             queued.add(location);
+            if (force) forced.add(location);
             queue.push(location);
         }
         drain();

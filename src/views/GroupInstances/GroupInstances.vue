@@ -91,7 +91,7 @@
     import { Button } from '@/components/ui/button';
     import { InputGroupSearch } from '@/components/ui/input-group';
 
-    import { groupRequest, instanceRequest } from '../../api';
+    import { groupRequest, queryRequest } from '../../api';
     import { convertFileUrlToImageUrl, parseLocation } from '../../shared/utils';
     import { buildGroupInstanceSections, getDisplayLocation } from '../../shared/utils/favoriteInstances';
     import { handleGroupUserInstances, showGroupDialog } from '../../coordinators/groupCoordinator';
@@ -230,7 +230,7 @@
         const L = parseLocation(location);
         if (!L.isRealInstance) return;
         try {
-            await instanceRequest.getInstance({ worldId: L.worldId, instanceId: L.instanceId });
+            await queryRequest.fetch('instance.force', { worldId: L.worldId, instanceId: L.instanceId });
         } catch (err) {
             console.warn('GroupInstances: failed to refresh instance', location, err);
         }
