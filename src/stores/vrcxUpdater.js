@@ -10,8 +10,6 @@ import { changeLogRemoveLinks } from '../shared/utils';
 
 import configRepository from '../services/config';
 
-import * as workerTimers from 'worker-timers';
-
 // The fork shares the config DB with the official build: keep its own "last seen
 // version" so switching between the two doesn't re-trigger What's New dialogs.
 const LAST_VERSION_KEY = FORK_BUILD ? 'VRCX_lastVRCXVersion_fork' : 'VRCX_lastVRCXVersion';
@@ -460,7 +458,7 @@ export const useVRCXUpdaterStore = defineStore('VRCXUpdater', () => {
     async function downloadFileProgress() {
         updateProgress.value = await AppApi.CheckUpdateProgress();
         if (updateInProgress.value) {
-            workerTimers.setTimeout(() => downloadFileProgress(), 150);
+            setTimeout(() => downloadFileProgress(), 150);
         }
     }
     function installVRCXUpdate() {
